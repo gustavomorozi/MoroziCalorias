@@ -68,10 +68,15 @@ const titulo = t => `<header class="topo simples"><h1>${t}</h1></header>`;
 // -- a balança ------------------------------------------------------------------
 const seno = a => 104 * Math.sin(a * Math.PI / 180);
 function balanca(r) {
-  return `<svg class="balanca" viewBox="0 0 340 156" role="img" aria-label="Você comeu ${num(r.comeu.kcal)} e gasta ${num(r.gasto)} calorias">
-    <path class="pe" d="M170 40V132M140 134h60"/><g class="trave"><path d="M66 40H274"/><circle cx="170" cy="40" r="6"/></g>
-    ${[['e', 66, 'comeu', r.comeu.kcal], ['d', 274, r.dia === hoje() ? 'gasta' : 'gastou', r.gasto]].map(([l, x, t, v]) => `<g class="lado ${l}"><path class="fio" d="M${x} 40L${x - 36} 72M${x} 40L${x + 36} 72"/>
-      <path class="prato" d="M${x - 44} 72h88a44 11 0 0 1-88 0"/><text class="n" x="${x}" y="110">${num(v)}</text><text x="${x}" y="126">${t}</text></g>`).join('')}</svg>`;
+  const eHoje = r.dia === hoje(), cheio = r.gasto ? C.faixa(r.comeu.kcal / r.gasto, 0, 1.2) : 0, monte = r.comeu.kcal ? 8 + cheio * 26 : 0;
+  // Peso de balança: base larga, ombros e o valor gravado.
+  const peso = (x, l, a, v, nome, classe) => `<path class="peso ${classe}" d="M${x} 101l3-${a - 3}q.5-3 4-3h${l - 14}q3.500 0 4 3l3 ${a - 3}z"/><text class="v ${classe}" x="${x + l / 2}" y="${101 - a + 19}">${v}</text><text class="r ${classe}" x="${x + l / 2}" y="${101 - a + 32}">${nome}</text>`;
+  const pesos = r.treino ? peso(215, 64, 42, num(r.base), 'rotina', 'rot') + peso(281, 54, 36, num(r.treino), 'treino', 'tre')
+    : peso(215, 64, 42, num(r.base), 'rotina', 'rot') + `<g ${eHoje ? 'data-a="treino" role="button" aria-label="Anotar treino"' : ''}>${peso(281, 54, 36, eHoje ? '+' : '0', 'treino', 'sem')}</g>`;
+  const lado = (l, x, t, v, em) => `<g class="lado ${l}"><path class="fio" d="M${x} 40L${x - 54} 101M${x} 40L${x + 54} 101"/>${em}<path class="prato" d="M${x - 62} 101h124a62 11 0 0 1-124 0"/><text class="n" x="${x}" y="140">${num(v)}</text><text x="${x}" y="156">${t}</text></g>`;
+  return `<svg class="balanca" viewBox="0 0 340 182" role="group" aria-label="Você comeu cerca de ${num(r.comeu.kcal)} calorias e ${eHoje ? 'gasta' : 'gastou'} cerca de ${num(r.gasto)}: ${num(r.base)} da rotina e ${num(r.treino)} de treino">
+    <path class="pe" d="M170 40V164M142 166h56"/><g class="trave"><path d="M66 40H274"/><circle cx="170" cy="40" r="6"/></g>
+    ${lado('e', 66, 'comeu, aprox.', r.comeu.kcal, monte ? `<path class="comida" d="M${66 - 40} 101a40 ${monte.toFixed(1)} 0 0 1 80 0z"/>` : '')}${lado('d', 274, `${eHoje ? 'gasta' : 'gastou'}, aprox.`, r.gasto, pesos)}</svg>`;
 }
 /** Parte de onde estava e pende até o novo valor: a resposta visível a cada refeição ou treino. */
 function pender() {
@@ -95,7 +100,7 @@ function semana() {
 
 function telaDia() {
   const r = C.resumo(D, quando), eHoje = quando === hoje(), tem = r.refeicoes.length, falta = -r.saldo, resta = r.meta ? r.meta.kcal - r.comeu.kcal : 0;
-  const frase = !tem ? (eHoje ? 'Fotografe a primeira refeição do dia' : 'Nenhuma refeição anotada') : eHoje
+  const frase = !tem ? (eHoje ? 'Fotografe a primeira refeição' : 'Nenhuma refeição anotada') : eHoje
     ? (falta >= 0 ? `${num(falta)} kcal abaixo do gasto de hoje` : `${num(-falta)} kcal acima do gasto de hoje`)
     : (falta >= 0 ? `Déficit de ${num(falta)} kcal` : `Superávit de ${num(-falta)} kcal`);
   return `<header class="topo" id="topo"><div class="data"><button class="so" data-a="dia" data-v="-1" aria-label="Dia anterior">${ic('antes')}</button>
@@ -235,7 +240,7 @@ function telaAjustes() {
       <div class="menu">${ativos.length ? `<button data-a="enviar-chaves"><span><b>Enviar chaves</b><small>Gera o código e a senha</small></span>${ic('depois')}</button>` : ''}<button data-a="receber-chaves"><span><b>Receber chaves</b><small>Cola o código de outro celular ou do PC</small></span>${ic('depois')}</button></div></section>
     <section><h2>Seus dados</h2><p>Ficam só neste celular. ${copias.length ? `Última cópia automática: ${data(copias[0].dia, { day: 'numeric', month: 'long' })}.` : 'Uma cópia automática é feita a cada dia de uso.'} Desinstalar apaga tudo, inclusive as automáticas.</p>
       <div class="menu"><button data-a="exportar"><span><b>Salvar uma cópia</b><small>Um arquivo com histórico e fotos, sem as chaves</small></span>${ic('depois')}</button><button data-a="importar"><span><b>Restaurar uma cópia</b><small>Troca o que está no app</small></span>${ic('depois')}</button></div></section>
-    <p class="nota">MoroziCalorias 2.1</p>`;
+    <p class="nota">MoroziCalorias 2.2</p>`;
 }
 function folhaProvedor() {
   const c = provedores(), p = c.lista.find(x => x.id === F.id);

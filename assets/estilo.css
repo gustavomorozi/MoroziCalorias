@@ -25,7 +25,9 @@ button:active{opacity:.7}button:disabled{opacity:.35}:focus-visible{outline:3px 
 .semana{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:0 -8px}.semana button{flex-direction:column;gap:1px;min-height:66px;padding:5px 0;background:none;border:0;color:var(--no-topo);font-weight:400;border-radius:8px}.semana small{color:var(--no-topo-2);font-size:13px}.semana b{font-size:17px}.semana [aria-current]{background:#ffffff24}
 .semana i{display:flex;align-items:flex-end;width:6px;height:14px;border-radius:2px;background:#ffffff2e;overflow:hidden}.semana u{width:100%;background:#CFE8DA}.semana .passou{background:#FFB37F}
 .balanca{width:100%;max-width:380px;margin:auto;display:block;overflow:visible}.balanca path{fill:none;stroke:var(--no-topo);stroke-width:4;stroke-linecap:round}.balanca .pe{stroke:var(--no-topo-2)}.balanca circle{fill:var(--no-topo)}.balanca .fio{stroke-width:1.5;stroke:var(--no-topo-2)}
-.balanca .prato{stroke:none}.balanca .e .prato{fill:#FFB37F}.balanca .d .prato{fill:#CFE8DA}.balanca text{fill:var(--no-topo-2);font-size:14px;text-anchor:middle}.balanca .n{fill:var(--no-topo);font-size:32px}
+.balanca .prato{stroke:none}.balanca .e .prato{fill:#FFB37F}.balanca .d .prato{fill:#fff}.balanca text{fill:var(--no-topo-2);font-size:14px;text-anchor:middle}.balanca .n{fill:var(--no-topo);font-size:32px}
+.balanca .peso{stroke:none}.balanca .rot.peso{fill:#CFE8DA}.balanca .tre.peso{fill:#8FD0AE}.balanca .sem.peso{fill:var(--topo);stroke:var(--no-topo-2);stroke-width:1.5;stroke-dasharray:4 4}.balanca .comida{fill:#E58A4B;stroke:none}
+.balanca .v{font:600 20px 'Barlow Condensed';fill:#123A27}.balanca .r{font-size:12.5px;fill:#123A27}.balanca .sem.v,.balanca .sem.r{fill:var(--no-topo)}.balanca [data-a]{pointer-events:bounding-box}
 .trave{transform-origin:170px 40px}.viva .trave,.viva .lado{transition:transform .9s cubic-bezier(.3,1.5,.5,1)}
 .veredito{font-size:21px;font-weight:700;letter-spacing:-.01em}.meta{color:var(--no-topo-2);margin-top:-8px}.claro{background:#fff;color:#1E5B3E;border:0;justify-self:center}
 /* macros */
