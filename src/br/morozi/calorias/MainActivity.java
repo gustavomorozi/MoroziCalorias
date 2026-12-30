@@ -1,6 +1,7 @@
 package br.morozi.calorias;
 
 import android.app.Activity;
+import android.app.KeyguardManager;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -48,7 +49,7 @@ import org.json.JSONObject;
 
 /** A casca: tela em HTML (assets), e aqui o que só o Android faz: câmera, arquivos, chaves e rede. */
 public class MainActivity extends Activity {
-    private static final int CAMERA = 1, GALERIA = 2, EXPORTAR = 3, IMPORTAR = 4;
+    private static final int CAMERA = 1, GALERIA = 2, EXPORTAR = 3, IMPORTAR = 4, CHAVES = 5;
     private WebView w;
     private Cofre cofre;
     private SharedPreferences prefs;
@@ -83,7 +84,53 @@ public class MainActivity extends Activity {
         w.addJavascriptInterface(new Ponte(), "App");
         setContentView(w);
         w.loadUrl(CASA);
+        if (b == null) recebido(getIntent());
     }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); recebido(i); }
+
+    /** Código compartilhado de outro app: só preenche o campo; sem a senha nada muda. */
+    private void recebido(Intent i) {
+        if (i == null || !Intent.ACTION_SEND.equals(i.getAction())) return;
+        String t = i.getStringExtra(Intent.EXTRA_TEXT);
+        if (t != null && t.length() < 20_000) chamar("aoCodigo", par("codigo", t));
+    }
+
+    /** Chaves e escolhas de provedor num código cifrado. Só depois do desbloqueio do celular. */
+    private void empacotarChaves() throws Exception {
+        JSONObject chaves = new JSONObject(), modelos = new JSONObject(); JSONArray nomes = new JSONArray();
+        for (Modelos.Provedor p : Modelos.LISTA) {
+            if (acesso(p) == null) continue;
+            chaves.put(p.id, cofre.ler(p.id)); nomes.put(p.nome);
+            String m = prefs.getString("modelo." + p.id, "");
+            if (!m.isEmpty()) modelos.put(p.id, m);
+        }
+        String senha = Pacote.novaSenha();
+        byte[] b = par("v", 1, "chaves", chaves, "modelos", modelos, "preferido", prefs.getString("preferido", ""), "endereco", prefs.getString("endereco", "")).toString().getBytes("UTF-8");
+        chamar("aoPacote", par("senha", senha, "nomes", nomes, "codigo", Pacote.MARCA + Base64.encodeToString(Pacote.fechar(b, senha), Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING)));
+    }
+
+    private void abrirChaves(String texto, String senha) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("MC1\\.([A-Za-z0-9_-]{40,})").matcher(texto);
+        if (!m.find()) { chamar("aoReceber", par("erro", "Isso não é um código do MoroziCalorias. Copie a mensagem inteira.")); return; }
+        JSONObject o;
+        try { o = new JSONObject(new String(Pacote.abrir(Base64.decode(m.group(1), Base64.URL_SAFE), senha), "UTF-8")); }
+        catch (Exception e) { chamar("aoReceber", par("erro", "A senha não abre esse código. Confira a senha e se o código veio inteiro.")); return; }
+        JSONObject chaves = o.optJSONObject("chaves"), modelos = o.optJSONObject("modelos"); JSONArray nomes = new JSONArray();
+        SharedPreferences.Editor e = prefs.edit(); boolean certo = true;
+        for (Modelos.Provedor p : Modelos.LISTA) {
+            if (chaves == null || !chaves.has(p.id)) continue;
+            String k = chaves.optString(p.id).trim();
+            if (p.id.equals("outro")) { cofre.apagar(p.id); e.putString("endereco", o.optString("endereco")); }
+            if (!k.isEmpty()) certo &= cofre.salvar(p.id, k);
+            e.putString("modelo." + p.id, modelos == null ? "" : modelos.optString(p.id));
+            nomes.put(p.nome);
+        }
+        if (Modelos.de(o.optString("preferido")) != null) e.putString("preferido", o.optString("preferido"));
+        certo &= e.commit(); Modelos.esquecerQuedas();
+        chamar("aoReceber", certo && nomes.length() > 0 ? par("nomes", nomes) : par("erro", "Não consegui guardar as chaves neste celular."));
+    }
+
 
     /** A página inteira sai daqui; qualquer outro endereço recebe vazio. */
     private WebResourceResponse servir(String url) {
@@ -135,11 +182,13 @@ public class MainActivity extends Activity {
                 } else if (qual == EXPORTAR) {
                     empacotar(getContentResolver().openOutputStream(uri));
                     aviso("Cópia salva, com as fotos.");
+                } else if (qual == CHAVES) {
+                    empacotarChaves();
                 } else if (qual == IMPORTAR) {
                     chamar("aoImportar", par("json", desempacotar(uri)));
                 }
             } catch (Exception | OutOfMemoryError e) {
-                aviso(qual <= GALERIA ? "Não consegui abrir essa foto. Tente de novo." : "Não consegui usar esse arquivo.");
+                aviso(qual == CHAVES ? "Não consegui gerar o código. Tente de novo." : qual <= GALERIA ? "Não consegui abrir essa foto. Tente de novo." : "Não consegui usar esse arquivo.");
             }
         } });
     }
@@ -404,6 +453,24 @@ public class MainActivity extends Activity {
             if (a != null) l.add(a);
             Modelos.esquecerQuedas();
             perguntar(pedido, l, "Responda só: ok", false);
+        }
+
+        @JavascriptInterface public void enviarChaves() {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                Intent i = ((KeyguardManager) getSystemService(KEYGUARD_SERVICE)).createConfirmDeviceCredentialIntent("Enviar chaves", "Confirme que é você");
+                if (i == null) { aviso("Ative um bloqueio de tela no celular para enviar as chaves."); return; }
+                startActivityForResult(i, CHAVES);
+            } });
+        }
+
+        @JavascriptInterface public void receberChaves(final String codigo, final String senha) {
+            trabalho.execute(new Runnable() { @Override public void run() { abrirChaves(codigo, senha); } });
+        }
+
+        @JavascriptInterface public void compartilhar(final String texto) {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto), null));
+            } });
         }
 
         @JavascriptInterface public void exportar() {

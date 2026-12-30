@@ -18,6 +18,12 @@ As calorias por foto são estimativa. O app é para adultos e não substitui mé
 
 Baixe o [`MoroziCalorias.apk`](https://github.com/gustavomorozi/MoroziCalorias/raw/main/apk/MoroziCalorias.apk) e abra no celular (Android 8 ou mais novo). Em **Ajustes**, cadastre a chave de um provedor de IA: NVIDIA, OpenRouter, Google Gemini, Claude, OpenAI ou um servidor seu compatível com a OpenAI.
 
+## Levar as chaves para outros celulares
+
+Em **Ajustes**, **Enviar chaves** pede o desbloqueio do celular e gera um código cifrado e uma senha. Mande o código por mensagem, diga a senha por outro meio e, no outro celular, use **Receber chaves**. No computador, [`ferramentas/chaves.html`](ferramentas/chaves.html) gera o mesmo código a partir de um `.env`: baixe e abra no navegador, funciona sem internet. O código usa AES-256-GCM, com PBKDF2 de 600 mil voltas sobre uma senha sorteada.
+
+Quem recebe usa a sua conta no provedor. Para cortar, apague a chave no site dele.
+
 ## Privacidade
 
 Não há servidor nem cadastro. O histórico fica no celular, com cópia automática diária, e as chaves ficam cifradas pelo Android. Vão para o provedor escolhido a foto e o texto da refeição e, nas sugestões, os totais, sexo, idade, altura, peso, objetivo e restrições.
@@ -28,6 +34,7 @@ Não há servidor nem cadastro. O histórico fica no celular, com cópia automá
 | --- | --- |
 | `src/.../MainActivity.java` | Câmera, arquivos, cópias e a ponte com a tela |
 | `src/.../Modelos.java` | Fila de modelos: o que falha fica fora por 2 minutos e o próximo assume |
+| `src/.../Pacote.java` | Código cifrado para levar as chaves a outro celular |
 | `src/.../Cofre.java` | Chaves cifradas com o Android Keystore |
 | `assets/calculo.js` | Contas puras: basal, treinos, metas, médias e conferência dos dados |
 | `assets/app.js`, `estilo.css` | Telas |

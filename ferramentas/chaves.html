@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Levar as chaves para o celular</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline'">
+<style>:root{color-scheme:light dark}body{font:17px/1.5 system-ui,sans-serif;max-width:620px;margin:0 auto;padding:32px 20px;display:grid;gap:18px;background:#F0F4EF;color:#1D2A23}h1{font-size:28px;line-height:1.2;margin:0}p{margin:0}button,input::file-selector-button{font:inherit;font-weight:600;min-height:48px;padding:0 18px;border:0;border-radius:10px;background:#1E5B3E;color:#fff}textarea{font:14px monospace;width:100%;box-sizing:border-box;padding:12px;border-radius:10px}#senha{font-size:32px;font-weight:700;letter-spacing:.04em;font-family:monospace}#r{display:grid;gap:14px}#r[hidden]{display:none}@media(prefers-color-scheme:dark){body{background:#111814;color:#EAF1EC}}</style></head><body>
+<h1>Levar as chaves para o celular</h1><p>Escolha o seu arquivo <code>.env</code>. Esta página não acessa a internet: ela cifra as chaves aqui mesmo e gera um código para colar no MoroziCalorias.</p>
+<input type="file" id="arq" aria-label="Arquivo .env"><p id="msg" role="status"></p>
+<div id="r" hidden><div><p>Senha para digitar no celular:</p><div id="senha"></div></div><div><p>Código para mandar:</p><textarea id="cod" rows="6" readonly aria-label="Código"></textarea></div><button id="copiar">Copiar o código</button>
+<p>No celular, abra Ajustes, Receber chaves. Não mande a senha na mesma conversa do código.</p></div>
+<script>
+const NOMES = { NVIDIA_API_KEY: 'nvidia', OPENROUTER_API_KEY: 'openrouter', GEMINI_API_KEY: 'gemini', GOOGLE_API_KEY: 'gemini', ANTHROPIC_API_KEY: 'claude', CLAUDE_API_KEY: 'claude', OPENAI_API_KEY: 'openai' };
+const $ = s => document.querySelector(s);
+function lerEnv(t) {
+  const o = {};
+  for (const l of t.split(/\r?\n/)) { const m = l.match(/^\s*(?:export\s+)?([A-Z_]+)\s*=\s*(.*?)\s*$/); if (!m || !NOMES[m[1]]) continue; const v = /^(["']).*\1$/.test(m[2]) ? m[2].slice(1, -1) : m[2].replace(/\s+#.*$/, ''); if (v && !o[NOMES[m[1]]]) o[NOMES[m[1]]] = v; }
+  return o;
+}
+async function fechar(chaves) {
+  const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', al = n => crypto.getRandomValues(new Uint8Array(n)), limpa = [...al(12)].map(b => L[b % 32]).join(''), sal = al(16), iv = al(12), e = new TextEncoder();
+  const base = await crypto.subtle.importKey('raw', e.encode(limpa), 'PBKDF2', false, ['deriveKey']);
+  const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: 600000 }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const t = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, e.encode(JSON.stringify({ v: 1, chaves }))));
+  return { senha: limpa.match(/.{4}/g).join('-'), codigo: 'MC1.' + btoa(String.fromCharCode(...sal, ...iv, ...t)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') };
+}
+$('#arq').onchange = async e => {
+  $('#r').hidden = true; const f = e.target.files[0]; if (!f) return; const o = lerEnv(await f.text()), n = Object.keys(o);
+  if (!n.length) return $('#msg').textContent = 'Não achei chaves conhecidas nesse arquivo. Procuro: ' + Object.keys(NOMES).join(', ') + '.';
+  const r = await fechar(o); $('#msg').textContent = 'Encontrei: ' + n.join(', ') + '.'; $('#senha').textContent = r.senha; $('#cod').value = r.codigo; $('#r').hidden = false;
+};
+$('#copiar').onclick = async () => { $('#cod').select(); try { await navigator.clipboard.writeText($('#cod').value); } catch { document.execCommand('copy'); } $('#copiar').textContent = 'Copiado'; };
+</script></body></html>

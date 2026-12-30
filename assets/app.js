@@ -220,7 +220,7 @@ function telaInicio() {
   const r = C.resumo(D, hoje());
   return `<header class="topo abre">${passo}<h1>Sua meta é ${num(r.meta.kcal)} kcal por dia</h1><p>${num(r.tmb)} de metabolismo basal, mais a sua rotina. Nos dias de treino ela sobe.</p></header>
     <section><dl>${MACROS.map(([k, t]) => `<div><dt>${t}</dt><dd>${g(r.meta[k])}</dd></div>`).join('')}</dl></section>
-    <section><h2>Falta ligar a IA que olha as fotos</h2><p>Use a mesma chave que você já tem na BruninhaAI. Ela fica cifrada neste celular.</p><button class="cheio" data-a="ligar-ia">Escolher o provedor</button><button class="leve" data-a="pular-inicio">Fazer isso depois</button></section>`;
+    <section><h2>Falta ligar a IA que olha as fotos</h2><p>Use a mesma chave que você já tem na BruninhaAI. Ela fica cifrada neste celular.</p><button class="cheio" data-a="ligar-ia">Escolher o provedor</button><button data-a="receber-chaves">Receber de outro celular</button><button class="leve" data-a="pular-inicio">Fazer isso depois</button></section>`;
 }
 
 // -- ajustes ------------------------------------------------------------------------------
@@ -231,9 +231,11 @@ function telaAjustes() {
     <p>${ativos.length ? `${ativos.length > 1 ? 'Uso nesta ordem: ' : 'Em uso: '}${ativos.map(p => esc(p.nome)).join(', ')}. Se um modelo falhar, tento o próximo.` : 'Cadastre uma chave para calcular as calorias pela foto. Serve a mesma da BruninhaAI.'}</p>
     <div class="menu">${c.lista.map(p => `<button data-a="provedor" data-v="${p.id}"><span><b>${esc(p.nome)}</b><small>${p.ativo ? (p.id === ativos[0]?.id ? 'Primeiro da fila' : 'Reserva') : 'Sem chave'}</small></span><span class="estado ${p.ativo ? 'v' : ''}">${p.ativo ? 'Pronto' : 'Adicionar'}</span></button>`).join('')}</div>
     <p class="nota">Vão para o provedor: a foto e o texto da refeição e, nas sugestões, os totais, sexo, idade, altura, peso, objetivo e restrições. Se ele for pago, cada pedido é cobrado na sua conta.</p></section>
+    <section><h2>Levar as chaves para outro celular</h2><p>Um código cifrado leva todas as chaves de uma vez. Só abre com a senha.</p>
+      <div class="menu">${ativos.length ? `<button data-a="enviar-chaves"><span><b>Enviar chaves</b><small>Gera o código e a senha</small></span>${ic('depois')}</button>` : ''}<button data-a="receber-chaves"><span><b>Receber chaves</b><small>Cola o código de outro celular ou do PC</small></span>${ic('depois')}</button></div></section>
     <section><h2>Seus dados</h2><p>Ficam só neste celular. ${copias.length ? `Última cópia automática: ${data(copias[0].dia, { day: 'numeric', month: 'long' })}.` : 'Uma cópia automática é feita a cada dia de uso.'} Desinstalar apaga tudo, inclusive as automáticas.</p>
       <div class="menu"><button data-a="exportar"><span><b>Salvar uma cópia</b><small>Um arquivo com histórico e fotos, sem as chaves</small></span>${ic('depois')}</button><button data-a="importar"><span><b>Restaurar uma cópia</b><small>Troca o que está no app</small></span>${ic('depois')}</button></div></section>
-    <p class="nota">MoroziCalorias 2.0</p>`;
+    <p class="nota">MoroziCalorias 2.1</p>`;
 }
 function folhaProvedor() {
   const c = provedores(), p = c.lista.find(x => x.id === F.id);
@@ -246,6 +248,20 @@ function folhaProvedor() {
     ${F.erro ? `<p class="erro">${esc(F.erro)}</p>` : ''}${F.certo ? `<p class="certo">Funcionando.</p>` : ''}
     ${andando('teste') ? espera('teste', 'Testando a chave') : `<button class="cheio" data-a="ia-salvar">Salvar e testar</button>`}
     ${p.ativo && p.id !== c.preferido && c.lista.filter(x => x.ativo).length > 1 ? '<button data-a="ia-preferir">Usar primeiro</button>' : ''}${p.chave ? '<button class="leve perigo" data-a="ia-apagar">Apagar chave</button>' : ''}`);
+}
+
+function folhaEnviar() {
+  abrirFolha(`${cabeca('Enviar chaves')}<p>Vão neste código: ${F.nomes.map(esc).join(', ')}.</p>
+    <div class="resultado"><p>Senha para o outro celular</p><div class="grande medio">${esc(F.senha)}</div></div>
+    <p>Diga a senha por ligação ou pessoalmente, nunca na mesma conversa do código. Ela não aparece de novo.</p>
+    <button class="cheio" data-a="mandar-codigo">Compartilhar o código</button>
+    <p class="nota">Quem abrir o código usa a sua conta: o consumo e a cobrança ficam com você. Para cortar o acesso, apague a chave no site do provedor.</p>`);
+}
+function folhaReceber() {
+  abrirFolha(`${cabeca('Receber chaves')}<label>Código<textarea id="codigo" rows="4" autocapitalize="off" spellcheck="false" placeholder="Cole a mensagem que começa com MC1">${esc(F.codigo)}</textarea></label>
+    <label>Senha<input id="csenha" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" value="${esc(F.senha)}"></label>
+    ${F.erro ? `<p class="erro">${esc(F.erro)}</p>` : ''}<button class="cheio" data-a="abrir-codigo" ${F.abrindo ? 'disabled' : ''}>${F.abrindo ? 'Abrindo' : 'Receber chaves'}</button>
+    <p class="nota">As chaves entram cifradas neste celular e substituem as dos mesmos provedores.</p>`);
 }
 
 // -- folhas ------------------------------------------------------------------------------------
@@ -432,6 +448,12 @@ const A = {
     else { const id = novoId(); parar('teste'); pedidos.set(id, { tipo: 'teste' }); App.testar(id, F.id); }
     folhaProvedor();
   },
+  'enviar-chaves'() { App.enviarChaves(); }, 'receber-chaves'() { F = { q: 'c' }; folhaReceber(); },
+  'mandar-codigo'() { App.compartilhar(F.codigo); },
+  'abrir-codigo'() {
+    F.codigo = $('#codigo').value.trim(); F.senha = $('#csenha').value.trim(); F.erro = !F.codigo ? 'Cole o código.' : F.senha.replace(/[^a-z0-9]/gi, '').length !== 12 ? 'A senha tem 12 letras e números.' : '';
+    F.abrindo = !F.erro; folhaReceber(); if (F.abrindo) App.receberChaves(F.codigo, F.senha);
+  },
   'ia-preferir'() { App.preferir(F.id); fecharFolha(); desenhar(); avisar({ texto: 'Ordem atualizada' }); },
   'ia-apagar'(v, b) { if (!b.dataset.certeza) { b.dataset.certeza = 1; b.textContent = 'Toque de novo para apagar'; return; } App.apagarChave(F.id); fecharFolha(); desenhar(); avisar({ texto: 'Chave apagada' }); },
 };
@@ -481,6 +503,12 @@ function voltar() {
   return true;
 }
 function aoFoto({ src }) { if ($('#folha').open) fecharFolha(); inicio = null; if (aba !== 'dia') { aba = 'dia'; desenhar(true); } novaRefeicao({ src }); if (!semIa()) A.analisar(); }
+function aoPacote(o) { F = { q: 'e', ...o }; folhaEnviar(); }
+function aoCodigo({ codigo }) { if ($('#folha').open) fecharFolha(); inicio = null; aba = 'ajustes'; desenhar(true); F = { q: 'c', codigo }; folhaReceber(); }
+function aoReceber({ erro, nomes }) {
+  if (erro) { if (F?.q === 'c') { F.abrindo = false; F.erro = erro; folhaReceber(); } return; }
+  if (F?.q === 'c') fecharFolha(); desenhar(true); avisar({ texto: `Chaves recebidas: ${nomes.join(', ')}` });
+}
 function aoImportar({ json }) {
   const o = abrirJson(json);
   if (!o) return avisar({ texto: 'Esse arquivo não é uma cópia do MoroziCalorias.' });
