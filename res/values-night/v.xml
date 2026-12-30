@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="fundo">#111814</color><color name="topo">#16402D</color><color name="barra">#1A2420</color>
+  <style name="T" parent="android:Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/fundo</item>
+    <item name="android:statusBarColor">@color/topo</item>
+    <item name="android:navigationBarColor">@color/barra</item>
+  </style>
+</resources>

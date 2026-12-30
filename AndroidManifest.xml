@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="br.morozi.calorias"
+    android:versionCode="3" android:versionName="2.0">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <application android:label="@string/app" android:icon="@mipmap/ic" android:allowBackup="false"
+      android:theme="@style/T" android:usesCleartextTraffic="true">
+    <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+        android:windowSoftInputMode="adjustResize"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+    <provider android:name=".Fotos" android:authorities="br.morozi.calorias.fotos"
+        android:exported="false" android:grantUriPermissions="true"/>
+  </application>
+</manifest>

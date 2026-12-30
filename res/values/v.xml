@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app">MoroziCalorias</string>
+  <color name="fundo">#F0F4EF</color><color name="topo">#1E5B3E</color><color name="barra">#FFFFFF</color><color name="icone">#1E5B3E</color>
+  <style name="T" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/fundo</item>
+    <item name="android:statusBarColor">@color/topo</item>
+    <item name="android:navigationBarColor">@color/barra</item>
+  </style>
+</resources>
