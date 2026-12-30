@@ -16,7 +16,7 @@ As calorias por foto são estimativa. O app é para adultos e não substitui mé
 
 ## Instalar
 
-Baixe o `MoroziCalorias.apk` e abra no celular (Android 8 ou mais novo). Em **Ajustes**, cadastre a chave de um provedor de IA: NVIDIA, OpenRouter, Google Gemini, Claude, OpenAI ou um servidor seu compatível com a OpenAI.
+Baixe o [`MoroziCalorias.apk`](https://github.com/gustavomorozi/MoroziCalorias/releases/latest/download/MoroziCalorias.apk) e abra no celular (Android 8 ou mais novo). Em **Ajustes**, cadastre a chave de um provedor de IA: NVIDIA, OpenRouter, Google Gemini, Claude, OpenAI ou um servidor seu compatível com a OpenAI.
 
 ## Privacidade
 
