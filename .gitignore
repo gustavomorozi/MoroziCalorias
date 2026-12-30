@@ -5,3 +5,4 @@
 out/
 out-assets/
 .env
+!apk/MoroziCalorias.apk
